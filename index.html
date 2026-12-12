@@ -149,6 +149,10 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
 .staff-row{border-bottom:1px solid var(--line);padding:8px 0}
 .staff-row .nmline{font-weight:700;overflow-wrap:anywhere}
 .staff-row .btns{margin-top:6px}
+.badge.nopw{color:var(--orange)}
+.addstaff{border-bottom:1px solid var(--line);padding-bottom:10px}
+.addstaff summary{list-style:none;display:inline-flex}
+.addstaff summary::-webkit-details-marker{display:none}
 .pwline{display:flex;gap:6px;margin-top:6px}
 
 /* ログイン */
@@ -175,8 +179,13 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     <form id="fLogin" autocomplete="on">
       <label class="lbl" for="lName">名前</label>
       <select id="lName" required></select>
-      <label class="lbl" for="lPw">パスワード</label>
+      <p class="hint" id="lFirst" hidden>はじめてのログインです。自分のパスワード(4文字以上)を決めてください。</p>
+      <label class="lbl" for="lPw" id="lPwLbl">パスワード</label>
       <input id="lPw" type="password" autocomplete="current-password" required>
+      <div id="lPw2Box" hidden>
+        <label class="lbl" for="lPw2">パスワード(確認用)</label>
+        <input id="lPw2" type="password" autocomplete="new-password">
+      </div>
       <p class="err" id="lErr" hidden></p>
       <button class="btn pri" type="submit" id="lBtn">ログイン</button>
     </form>
@@ -342,10 +351,30 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
         names.map(function (n) { return '<option' + (n === last ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
       $("rFirst").hidden = names.length > 0;
       setLoginMode(names.length ? S.loginMode : "reg");
+      checkFirst();
     }).catch(function (e) {
       $("lErr").textContent = errMsg(e); $("lErr").hidden = false;
     });
   }
+  // 選んだ名前がパスワード未設定(事前登録された人)なら、パスワードを決める表示にする
+  var firstSeq = 0;
+  function setFirst(on) {
+    S.firstPw = on;
+    $("lFirst").hidden = !on;
+    $("lPw2Box").hidden = !on;
+    $("lPwLbl").textContent = on ? "パスワード(4文字以上)" : "パスワード";
+    $("lPw").setAttribute("autocomplete", on ? "new-password" : "current-password");
+    $("lBtn").textContent = on ? "パスワードを決めてログイン" : "ログイン";
+  }
+  function checkFirst() {
+    var name = $("lName").value, seq = ++firstSeq;
+    setFirst(false);
+    if (!name) return;
+    rpc("teishutsu_needs_password", { p_name: name }).then(function (need) {
+      if (seq === firstSeq) setFirst(need === true);
+    }).catch(function () {});
+  }
+  $("lName").addEventListener("change", function () { $("lErr").hidden = true; checkFirst(); });
   function setLoginMode(m) {
     S.loginMode = m;
     $("mLogin").setAttribute("aria-selected", m === "login");
@@ -357,16 +386,28 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     S.token = r.token; store(TOKEN_KEY, r.token);
     S.me = r.me; store(NAME_KEY, r.me.name);
     S.tab = "mine"; S.filter = "todo";
-    $("lPw").value = ""; $("rPw").value = ""; $("rPw2").value = "";
+    $("lPw").value = ""; $("lPw2").value = ""; $("rPw").value = ""; $("rPw2").value = "";
     enterApp();
   }
   $("fLogin").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var name = $("lName").value, pw = $("lPw").value;
     if (!name) { setLoginMode("reg"); return; }
-    $("lBtn").disabled = true; $("lErr").hidden = true;
-    rpc("teishutsu_login", { p_name: name, p_password: pw }).then(loggedIn).catch(function (e) {
-      $("lErr").textContent = errMsg(e); $("lErr").hidden = false;
+    var err = $("lErr");
+    err.hidden = true;
+    if (S.firstPw) {
+      if (pw.length < 4) { err.textContent = "パスワードは4文字以上にしてください"; err.hidden = false; return; }
+      if (pw !== $("lPw2").value) { err.textContent = "確認用のパスワードが一致しません"; err.hidden = false; return; }
+    }
+    $("lBtn").disabled = true;
+    rpc(S.firstPw ? "teishutsu_first_password" : "teishutsu_login", { p_name: name, p_password: pw }).then(function (r) {
+      if (S.firstPw) toast("パスワードを決めました。次からはこのパスワードでログインします");
+      setFirst(false);
+      loggedIn(r);
+    }).catch(function (e) {
+      if (e.message === "NEEDS_PASSWORD") { setFirst(true); $("lPw").value = ""; $("lPw").focus(); return; }
+      err.textContent = errMsg(e); err.hidden = false;
+      if (S.firstPw) checkFirst();
     }).then(function () { $("lBtn").disabled = false; });
   });
   $("fReg").addEventListener("submit", function (ev) {
@@ -594,10 +635,16 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
   function renderStaff(sh) {
     var html = '<div class="sh-h"><h2>職員の管理(' + S.staff.length + "人)</h2>" +
       '<button class="btn sm" data-act="close">閉じる</button></div>';
+    html += '<details class="addstaff"' + (sh.addOpen ? " open" : "") + '><summary class="btn sm">＋ 職員を追加</summary>' +
+      '<label class="lbl" for="addNames">名前(1行に1人。複数まとめて入力できます)</label>' +
+      '<textarea id="addNames" data-role="addnames" rows="4" placeholder="例:&#10;山田 花子&#10;佐藤 太郎">' + esc(sh.addText || "") + "</textarea>" +
+      '<p class="hint">パスワードは、本人が初めてログインするときに自分で決めます。</p>' +
+      '<div class="btns"><button class="btn pri sm" data-act="st-add">追加する</button></div></details>';
     html += S.staff.map(function (s) {
       var self = S.me && s.id === S.me.id;
       return '<div class="staff-row" data-sid="' + s.id + '"><div class="nmline">' + esc(s.name) +
-        (s.is_admin ? '<span class="badge">管理者</span>' : "") + (self ? '<span class="badge">自分</span>' : "") + "</div>" +
+        (s.is_admin ? '<span class="badge">管理者</span>' : "") + (self ? '<span class="badge">自分</span>' : "") +
+        (s.has_password === false ? '<span class="badge nopw">パスワード未設定</span>' : "") + "</div>" +
         (sh.pwFor === s.id
           ? '<div class="pwline"><input type="text" data-role="newpw" placeholder="新しいパスワード(4文字以上)" autocomplete="off">' +
             '<button class="btn pri sm" data-act="st-pw-save" data-sid="' + s.id + '">設定</button>' +
@@ -829,6 +876,19 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
         adminStaff(el.dataset.v === "on" ? "admin_on" : "admin_off", el.dataset.sid, null,
           el.dataset.v === "on" ? "管理者にしました" : "管理者から外しました");
         break;
+      case "st-add":
+        if (!sh) break;
+        var names = (sh.addText || "").split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!names.length) { toast("追加する名前を入力してください"); break; }
+        el.disabled = true;
+        call("teishutsu_admin_add_staff", { p_names: names }).then(function (r) {
+          var msg = r.added + "人を追加しました";
+          if (r.skipped && r.skipped.length) msg += "(登録済みのため追加しなかった人:" + r.skipped.join("、") + ")";
+          toast(msg);
+          sh.addText = ""; sh.addOpen = false;
+          return reloadAll();
+        }).catch(function (er) { el.disabled = false; if (er.message !== "SESSION") toast(errMsg(er)); });
+        break;
       case "st-pw": if (sh) { sh.pwFor = el.dataset.sid; renderStaff(sh); } break;
       case "st-pw-cancel": if (sh) { sh.pwFor = null; renderStaff(sh); } break;
       case "st-pw-save":
@@ -857,6 +917,11 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
   function onField(e) {
     var t = e.target;
     if (t.name === "target") { S.target = t.value; return; }
+    if (t.dataset && t.dataset.role === "addnames") {
+      var sh = sheetOf(t);
+      if (sh) { sh.addText = t.value; sh.addOpen = true; }
+      return;
+    }
     if (t.dataset && t.dataset.ci != null && t.dataset.k) {
       var c = S.cands[+t.dataset.ci];
       if (c) c[t.dataset.k] = t.value;
