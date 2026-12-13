@@ -123,7 +123,7 @@ table.list{width:100%;border-collapse:collapse;table-layout:fixed}
 .cand-h{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:2px}
 
 /* 全員の状況 */
-.sumbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sumbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
 .sumbar .s{flex:1;font-size:14px;min-width:0}
 .sumbar .s b{font-size:16px}
 .mx-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px);-webkit-overflow-scrolling:touch}
@@ -151,6 +151,10 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
 .staff-row .btns{margin-top:6px}
 .badge.nopw{color:var(--orange)}
 .addstaff{border-bottom:1px solid var(--line);padding-bottom:10px}
+.mform{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.mform h3{font-size:15px;margin:2px 0 4px}
+.mday{font-weight:500;font-size:13px;color:var(--muted);margin:0 4px}
+.msub{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 .addstaff summary{list-style:none;display:inline-flex}
 .addstaff summary::-webkit-details-marker{display:none}
 .pwline{display:flex;gap:6px;margin-top:6px}
@@ -237,7 +241,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
   var TOKEN_KEY = "teishutsu-token", NAME_KEY = "teishutsu-last-name";
 
   var S = {
-    token: load(TOKEN_KEY), me: null, items: [], staff: [], all: [],
+    token: load(TOKEN_KEY), me: null, items: [], staff: [], all: [], monthly: [],
     tab: "mine", filter: "todo", cands: [], target: "self",
     saving: false, loginMode: "login"
   };
@@ -318,9 +322,9 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     return call("teishutsu_my_items").then(function (r) {
       S.me = r.me; S.items = r.items || [];
       if (S.me.is_admin) {
-        return call("teishutsu_admin_data").then(function (a) { S.staff = a.staff || []; S.all = a.items || []; });
+        return call("teishutsu_admin_data").then(function (a) { S.staff = a.staff || []; S.all = a.items || []; S.monthly = a.monthly || []; });
       }
-      S.staff = []; S.all = [];
+      S.staff = []; S.all = []; S.monthly = [];
       if (S.tab === "admin") S.tab = "mine";
     }).then(function () { renderAll(); refreshSheets(); });
   }
@@ -573,11 +577,13 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     if (sh.type === "detail") renderDetail(sh);
     else if (sh.type === "person") renderPerson(sh);
     else if (sh.type === "staff") renderStaff(sh);
+    else if (sh.type === "monthly") renderMonthly(sh);
   }
   function refreshSheets() {
     sheets.slice().forEach(function (sh) {
       if (sh.type === "detail" && sh.edit) return;
       if (sh.type === "staff" && sh.pwFor) return;
+      if (sh.type === "monthly" && sh.form) return;
       renderSheet(sh);
     });
   }
@@ -662,6 +668,45 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     sh.el.innerHTML = html;
     if (sh.pwFor) { var inp = sh.el.querySelector('[data-role="newpw"]'); if (inp) inp.focus(); }
   }
+  // ---- 毎月の提出物 ----
+  function dayLabel(d) { return +d === 31 ? "月末" : d + "日"; }
+  function renderMonthly(sh) {
+    var html = '<div class="sh-h"><h2>毎月の提出物</h2><button class="btn sm" data-act="close">閉じる</button></div>' +
+      '<p class="hint" style="margin-top:0">ここに登録すると、毎月1日にその月の分が全員の一覧に出ます(「全員の状況」に列が増えます)。</p>';
+    if (sh.form) {
+      var c = sh.form, v = function (k) { return esc(c[k] == null ? "" : c[k]); };
+      var days = ""; for (var d = 1; d <= 31; d++) days += '<option value="' + d + '"' + (+c.day === d ? " selected" : "") + ">毎月" + dayLabel(d) + "まで</option>";
+      html += '<div class="mform"><h3>' + (c.id ? "変更" : "新しく登録") + '</h3><div class="f">' +
+        '<label class="full">提出物の名前<input data-mk="title" value="' + v("title") + '" maxlength="200" placeholder="例:希望休"></label>' +
+        '<label>期限<select data-mk="day"><option value="">選んでください</option>' + days + "</select></label>" +
+        '<label>方法<select data-mk="method"><option value="">未設定</option>' +
+          METHODS.map(function (m) { return "<option" + (c.method === m ? " selected" : "") + ">" + m + "</option>"; }).join("") + "</select></label>" +
+        '<label class="full">内容<input data-mk="content" value="' + v("content") + '" maxlength="4000" placeholder="例:用紙記入"></label>' +
+        '<label class="full">提出先<input data-mk="destination" value="' + v("destination") + '" maxlength="200" placeholder="例:事務所"></label>' +
+        "</div>" + (c.id ? '<p class="hint">変更は、まだ出していない月の分から効きます。</p>' : "") +
+        '<div class="btns"><button class="btn pri" data-act="m-save">保存する</button><button class="btn" data-act="m-cancel">やめる</button></div></div>';
+    } else {
+      html += '<div class="btns" style="margin:0 0 6px"><button class="btn pri sm" data-act="m-new">＋ 毎月の提出物を登録</button></div>';
+    }
+    if (!S.monthly.length && !sh.form) html += '<div class="empty">まだ登録されていません。</div>';
+    html += S.monthly.map(function (m) {
+      return '<div class="staff-row"><div class="nmline">' + esc(m.title) + ' <span class="mday">毎月' + dayLabel(m.day) + "まで</span>" + mtag(m.method) + "</div>" +
+        (m.content || m.destination ? '<div class="msub">' + esc([m.content, m.destination ? "提出先:" + m.destination : ""].filter(Boolean).join(" ・ ")) + "</div>" : "") +
+        '<div class="msub">' + esc(m.start_period.replace(/^(\d+)-0?(\d+)$/, "$1年$2月")) + "分から</div>" +
+        '<div class="btns"><button class="btn sm" data-act="m-edit" data-mid="' + m.id + '">変更</button>' +
+        '<button class="btn sm danger" data-act="m-del" data-mid="' + m.id + '">登録をやめる</button></div></div>';
+    }).join("");
+    if (S.monthly.length) html += '<p class="hint">「登録をやめる」を押すと来月から出なくなります。もう出ている分はそのまま残ります(いらなければ個別に削除できます)。</p>';
+    sh.el.innerHTML = html;
+  }
+  function adminMonthly(sh, action, id, item, okMsg, btn) {
+    if (btn) btn.disabled = true;
+    return call("teishutsu_admin_monthly", { p_action: action, p_id: id || null, p_item: item || {} }).then(function (r) {
+      S.monthly = r || []; sh.form = null; toast(okMsg);
+      return reloadAll();
+    }).catch(function (er) { if (btn) btn.disabled = false; if (er.message !== "SESSION") toast(errMsg(er)); });
+  }
+
   function adminStaff(action, sid, pw, okMsg) {
     return call("teishutsu_admin_staff", { p_action: action, p_staff_id: sid, p_password: pw || null })
       .then(function () { toast(okMsg); return reloadAll(); })
@@ -785,7 +830,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
       return (a.created || "") < (b.created || "") ? -1 : 1;
     });
     var html = '<div class="sumbar"><div class="s">未提出 <b>' + c.todo + "</b> ・ 期限切れ <b" + (c.over ? ' class="red"' : "") + ">" + c.over +
-      "</b> ・ 済 <b>" + c.done + '</b></div><button class="btn sm" data-act="staff-open">職員の管理</button></div>';
+      "</b> ・ 済 <b>" + c.done + '</b></div><button class="btn sm" data-act="monthly-open">毎月の提出物</button><button class="btn sm" data-act="staff-open">職員の管理</button></div>';
     html += '<div class="mx-wrap"><table class="mx"><thead><tr><th class="nm">職員</th>' + order.map(function (g) {
       return '<th title="' + esc(g.title) + '"><div class="gt">' + esc(g.title) + '</div><div class="gd"><span class="dl ' +
         dlClass({ deadline: g.deadline }) + '">' + (g.deadline ? fmtDate(g.deadline) : "期限なし") + "</span></div>" +
@@ -871,6 +916,27 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
         break;
       case "person": pushSheet({ type: "person", sid: el.dataset.sid, filter: "all", wide: true }); break;
       case "staff-open": pushSheet({ type: "staff" }); break;
+      case "monthly-open": pushSheet({ type: "monthly" }); break;
+      case "m-new": if (sh) { sh.form = { title: "", day: "", method: "", content: "", destination: "" }; renderMonthly(sh); } break;
+      case "m-edit":
+        if (!sh) break;
+        S.monthly.forEach(function (m) { if (m.id === el.dataset.mid) sh.form = Object.assign({}, m); });
+        renderMonthly(sh);
+        break;
+      case "m-cancel": if (sh) { sh.form = null; renderMonthly(sh); } break;
+      case "m-save":
+        if (!sh || !sh.form) break;
+        if (!sh.form.title.trim()) { toast("提出物の名前を入力してください"); break; }
+        if (!sh.form.day) { toast("期限の日を選んでください"); break; }
+        adminMonthly(sh, sh.form.id ? "update" : "add", sh.form.id, {
+          title: sh.form.title, day: +sh.form.day, method: sh.form.method || null,
+          content: sh.form.content || "", destination: sh.form.destination || ""
+        }, sh.form.id ? "変更しました" : "登録しました", el);
+        break;
+      case "m-del":
+        if (!sh || !armed(el, "もう一度押すと登録をやめる")) break;
+        adminMonthly(sh, "delete", el.dataset.mid, null, "毎月の登録をやめました", el);
+        break;
       case "st-admin":
         el.disabled = true;
         adminStaff(el.dataset.v === "on" ? "admin_on" : "admin_off", el.dataset.sid, null,
@@ -920,6 +986,11 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     if (t.dataset && t.dataset.role === "addnames") {
       var sh = sheetOf(t);
       if (sh) { sh.addText = t.value; sh.addOpen = true; }
+      return;
+    }
+    if (t.dataset && t.dataset.mk) {
+      var ms = sheetOf(t);
+      if (ms && ms.form) ms.form[t.dataset.mk] = t.value;
       return;
     }
     if (t.dataset && t.dataset.ci != null && t.dataset.k) {
