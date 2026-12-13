@@ -773,13 +773,11 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     sh.el.innerHTML = '<div class="sh-h"><h2>' + mmark(it.monthly) + esc(it.title) + "</h2></div>" +
       '<dl class="dt">' +
       row("担当者", esc(owner)) +
-      "<dt>種類</dt><dd>" + (it.monthly ? mmark(true) + " 毎月の定期提出物" : "単発(今回だけ)") + "</dd>" +
       "<dt>期限</dt><dd>" + (it.deadline ? '<span class="dl ' + dlClass(it) + '">' + fmtDate(it.deadline) + (it.time ? " " + esc(it.time) : "") + "</span>" : "なし") + "</dd>" +
       row("提出先", esc(it.destination)) +
       row("方法", it.method ? mtag(it.method) + " " + esc(it.method) : "") +
       row("内容", esc(it.content)) +
       row("メモ", esc(it.notes)) +
-      "<dt>状態</dt><dd>" + (done ? '<b style="color:var(--green)">提出済み</b>' + (it.done_at ? "(" + fmtDateTime(it.done_at) + ")" : "") : "未提出") + "</dd>" +
       "</dl>" +
       '<div class="btns">' +
       (done ? '<button class="btn" data-act="d-undo">未提出に戻す</button>' : '<button class="btn ok" data-act="d-done">提出した</button>') +
