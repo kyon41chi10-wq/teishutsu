@@ -63,7 +63,11 @@ table.list{width:100%;border-collapse:collapse;table-layout:fixed}
 .list tr.row{cursor:pointer}
 .list tr.row:active td{background:var(--plane)}
 .list .c-chk{width:44px;padding:0}
-.list .c-dl{width:64px}
+.list .c-dl{width:104px}
+.list td.c-t{font-size:17px;font-weight:700;line-height:1.35;padding:8px 4px}
+.list td .dl{font-size:16px;font-weight:700}
+.list .dl.none{font-weight:500}
+.thh{font-size:11px;font-weight:400}
 .list .c-dest{width:22%}
 .list .c-m{width:54px}
 .list tr.done td{background:light-dark(#eceef2,#1b2130);color:var(--muted)}
@@ -101,16 +105,17 @@ table.list{width:100%;border-collapse:collapse;table-layout:fixed}
 .cd .dn{font-size:13px;font-weight:700;line-height:1.4;font-variant-numeric:tabular-nums}
 .cd.today .dn{background:var(--blue);color:#fff;border-radius:999px;width:22px;text-align:center}
 .cd.sel{outline:2px solid var(--blue);outline-offset:-2px;z-index:1}
-.cnt{align-self:center;margin-top:2px;min-width:22px;height:22px;border-radius:999px;font-size:12px;font-weight:700;display:grid;place-items:center;color:#fff;padding:0 5px}
-.cnt.todo,.lg.todo,.chip.todo{background:var(--blue)}
-.cnt.late,.lg.late,.chip.late{background:var(--red)}
-.cnt.ok,.lg.ok,.chip.ok{background:var(--green)}
+.cnts{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:2px}
+.cnt{min-width:22px;height:22px;border-radius:999px;font-size:12px;font-weight:700;display:grid;place-items:center;color:#fff;padding:0 5px}
+.cnt.once,.lg.once,.chip.once{background:var(--blue)}
+.cnt.mon,.lg.mon,.chip.mon{background:light-dark(#7a4fd0,#8f6ee0)}
+.cnt.done,.lg.done,.chip.done{background:light-dark(#a3abba,#4a5468)}
 .chips{display:none}
 .chip{display:block;color:#fff;font-size:11px;line-height:1.45;border-radius:4px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip.ok{opacity:.6;text-decoration:line-through}
+.chip.done{text-decoration:line-through}
 .more{display:block;font-size:11px;color:var(--muted)}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 3px 0 0;vertical-align:-1px}
-@media (min-width:560px){.cd{min-height:84px}.cnt{display:none}.chips{display:block}}
+@media (min-width:560px){.cd{min-height:84px}.cnts{display:none}.chips{display:block}}
 .calday{margin-top:10px}
 .calday h3{font-size:15px;margin:0 0 6px}
 .grp{border-bottom:1px solid var(--line);padding:8px 0}
@@ -177,8 +182,11 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
 .mx thead th.mcol{background:light-dark(#f3ecfc,#221a38)}
 .mx .msep{border-left:3px solid light-dark(#b89be6,#6b4fa8)}
 .mhd{font-size:11px;font-weight:700;color:light-dark(#6b3fc0,#c0a2ff);text-align:left;margin-bottom:2px}
-.todayline{font-size:14px;margin:2px 0 6px}
-.todayline b{font-size:16px}
+.todayline{display:flex;align-items:baseline;gap:10px;margin:4px 2px 10px;line-height:1.1}
+.tl-l{font-size:15px;font-weight:700;color:#fff;background:var(--blue);border-radius:6px;padding:3px 8px;align-self:center}
+.tl-d{font-size:36px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.tl-d small{font-size:22px;margin-left:2px}
+.tl-y{font-size:14px;color:var(--muted)}
 .lgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:760px){.lgrid{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.lmon{order:2;position:sticky;top:56px}}
 .lmain-h,.lmon-h{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:15px;margin:2px 0 6px}
@@ -187,8 +195,9 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
 .lmon-h{color:light-dark(#6b3fc0,#c0a2ff);margin:0 0 4px 4px}
 .mrow{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:10px;margin-bottom:6px;padding-right:8px;cursor:pointer;min-height:52px}
 .mrow-t{flex:1;min-width:0}
-.mrow-n{font-weight:700;overflow-wrap:anywhere;line-height:1.35}
-.mrow-s{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.mrow-n{font-weight:700;font-size:17px;overflow-wrap:anywhere;line-height:1.35}
+.mrow-s{color:var(--muted);overflow-wrap:anywhere}
+.mrow-s .dl{font-size:16px;font-weight:700}
 .mrow.done{background:light-dark(#eceef2,#1b2130)}
 .mrow.done .mrow-n,.mrow.done .dl{text-decoration:line-through;color:var(--muted)}
 .mrow.done .mtag{filter:grayscale(1);opacity:.7}
@@ -580,19 +589,18 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     var html = '<div class="lgrid">';
     if (mon.length) {
       html += '<aside class="lmon" aria-label="毎月の提出物"><div class="lmon-h">↻ 毎月の提出物<span>' +
-        (todoN(mon) ? "まだ " + todoN(mon) + " 件" : "すべて提出済み") + "</span></div>" +
+        (todoN(mon) ? "あと " + todoN(mon) + " 件" : "すべて提出済み") + "</span></div>" +
         mon.map(function (it) {
           var done = it.status === "done";
           return '<div class="mrow' + (done ? " done" : "") + '" data-act="detail" data-id="' + it.id + '">' +
             '<button type="button" class="chk' + (done ? " on" : "") + '" data-act="toggle" data-id="' + it.id +
               '" aria-label="' + esc(it.title) + (done ? " を未提出に戻す" : " を提出済みにする") + '"><span>' + (done ? "✓" : "") + "</span></button>" +
             '<div class="mrow-t"><div class="mrow-n">' + esc(it.title) + "</div>" +
-              '<div class="mrow-s"><span class="dl ' + (done ? "" : dlClass(it)) + '">' + (it.deadline ? fmtDate(it.deadline) + "まで" : "期限なし") + "</span>" +
-              (it.content ? " ・ " + esc(it.content) : "") + "</div></div>" + mtag(it.method) + "</div>";
+              '<div class="mrow-s"><span class="dl ' + (done ? "" : dlClass(it)) + '">' + (it.deadline ? fmtDate(it.deadline) + "まで" : "期限なし") + "</span></div></div></div>";
         }).join("") + "</aside>";
     }
     html += '<section class="lmain"><div class="lmain-h">今回の提出物<span>' +
-      (once.length ? (todoN(once) ? "まだ " + todoN(once) + " 件" : "すべて提出済み") : "") + "</span></div>";
+      (once.length ? (todoN(once) ? "あと " + todoN(once) + " 件" : "すべて提出済み") : "") + "</span></div>";
     if (!once.length) {
       html += '<div class="empty">提出物はまだありません' + (scope === "mine" ? '<div class="btns" style="justify-content:center"><button class="btn pri" data-act="tab" data-tab="add">＋ 追加する</button></div>' : "") + "</div>";
     } else {
@@ -601,16 +609,14 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     return html + "</section></div>";
   }
   function listTable(list, noMark) {
-    var html = '<table class="list"><thead><tr><th class="c-chk"><span class="sr" aria-label="提出">済</span></th><th class="c-dl">期限</th><th>提出物</th><th class="c-dest">提出先</th><th class="c-m">方法</th></tr></thead><tbody>';
+    var html = '<table class="list"><thead><tr><th class="c-chk"><span class="sr" aria-label="提出">済</span></th><th class="c-dl">期限</th><th>提出物 <span class="thh">(押すと詳しく)</span></th></tr></thead><tbody>';
     html += list.map(function (it) {
       var done = it.status === "done";
       return '<tr class="row' + (done ? " done" : "") + '" data-act="detail" data-id="' + it.id + '">' +
         '<td class="c-chk"><button type="button" class="chk' + (done ? " on" : "") + '" data-act="toggle" data-id="' + it.id +
           '" aria-label="' + esc(it.title) + (done ? " を未提出に戻す" : " を提出済みにする") + '"><span>' + (done ? "✓" : "") + "</span></button></td>" +
         '<td><span class="dl ' + dlClass(it) + '">' + (it.deadline ? fmtDate(it.deadline) : "なし") + "</span></td>" +
-        '<td><div class="clamp">' + (noMark ? "" : mmark(it.monthly)) + esc(it.title) + "</div></td>" +
-        '<td><div class="clamp">' + esc(it.destination) + "</div></td>" +
-        "<td>" + mtag(it.method) + "</td></tr>";
+        '<td class="c-t"><div class="clamp">' + (noMark ? "" : mmark(it.monthly)) + esc(it.title) + "</div></td></tr>";
     }).join("");
     return html + "</tbody></table>";
   }
@@ -622,7 +628,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
   }
   function renderMine() {
     var td = new Date();
-    var html = '<div class="todayline">今日は <b>' + td.getFullYear() + "年" + (td.getMonth() + 1) + "月" + td.getDate() + "日(" + WD.charAt(td.getDay()) + ")</b></div>" +
+    var html = '<div class="todayline"><span class="tl-l">今日</span><span class="tl-d">' + (td.getMonth() + 1) + "月" + td.getDate() + "日<small>(" + WD.charAt(td.getDay()) + ')</small></span><span class="tl-y">' + td.getFullYear() + "年</span></div>" +
       viewSwitch("mine", S.view, [["list", "一覧"], ["cal", "カレンダー"]]);
     if (S.view === "cal") {
       var byDay = {}, nodl = 0;
@@ -630,7 +636,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
       var entries = {};
       Object.keys(byDay).forEach(function (d) {
         entries[d] = sortItems(byDay[d]).map(function (it) {
-          return { label: it.title, monthly: it.monthly, cls: it.status === "done" ? "ok" : isOver(it) ? "late" : "todo" };
+          return { label: it.title, monthly: it.monthly, cls: it.status === "done" ? "done" : it.monthly ? "mon" : "once" };
         });
       });
       html += calendar(entries);
@@ -664,17 +670,17 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     for (var b = 0; b < first.getDay(); b++) html += '<div class="cd blank"></div>';
     for (var d = 1; d <= days; d++) {
       var key = S.month + "-" + pad(d), es = entries[key] || [], wd = (first.getDay() + d - 1) % 7;
-      var worst = es.some(function (e) { return e.cls === "late"; }) ? "late" : es.some(function (e) { return e.cls === "todo"; }) ? "todo" : es.length ? "ok" : "";
+      var cntOf = function (c) { return es.filter(function (e) { return e.cls === c; }).length; };
       html += '<button type="button" class="cd' + (key === t ? " today" : "") + (key === S.calSel ? " sel" : "") + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") +
         '" data-act="cal-day" data-d="' + key + '" aria-label="' + m + "月" + d + "日" + (es.length ? " " + es.length + "件" : "") + '">' +
         '<span class="dn">' + d + "</span>" +
-        (es.length ? '<span class="cnt ' + worst + '">' + es.length + "</span>" : "") +
+        (es.length ? '<span class="cnts">' + ["once", "mon", "done"].map(function (c) { var n = cntOf(c); return n ? '<span class="cnt ' + c + '">' + (c === "done" ? "✓" : n) + "</span>" : ""; }).join("") + "</span>" : "") +
         '<span class="chips">' + es.slice(0, 3).map(function (e) { return '<span class="chip ' + e.cls + '">' + (e.monthly ? "↻" : "") + esc(e.label) + "</span>"; }).join("") +
           (es.length > 3 ? '<span class="more">他' + (es.length - 3) + "件</span>" : "") + "</span>" +
         "</button>";
     }
     html += "</div>";
-    html += '<div class="legend"><b class="lg todo"></b>未提出 ・ <b class="lg late"></b>期限切れ ・ <b class="lg ok"></b>提出済み ・ ↻ 毎月の定期 ・ 日付を押すとその日の提出物</div>';
+    html += '<div class="legend"><b class="lg once"></b>今回(突発)の提出物 ・ <b class="lg mon"></b>毎月の提出物 ・ <b class="lg done"></b>提出済み ・ 日付を押すとその日の提出物</div>';
     return html;
   }
 
@@ -1026,7 +1032,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     var entries = {}, byDay = {}, nodl = 0;
     order.forEach(function (g) {
       if (!g.deadline) { nodl++; return; }
-      (entries[g.deadline] = entries[g.deadline] || []).push({ label: g.title, monthly: g.monthly, cls: groupState(g) });
+      (entries[g.deadline] = entries[g.deadline] || []).push({ label: g.title, monthly: g.monthly, cls: groupState(g) === "ok" ? "done" : g.monthly ? "mon" : "once" });
       (byDay[g.deadline] = byDay[g.deadline] || []).push(g);
     });
     var html = calendar(entries);
