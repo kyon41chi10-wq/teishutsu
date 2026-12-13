@@ -110,7 +110,7 @@ table.list{width:100%;border-collapse:collapse;table-layout:fixed}
 .cnt.once,.lg.once,.chip.once{background:var(--blue)}
 .cnt.mon,.lg.mon,.chip.mon{background:light-dark(#7a4fd0,#8f6ee0)}
 .cnt.done,.lg.done,.chip.done{background:light-dark(#a3abba,#4a5468)}
-.chips{display:none}
+.chips{display:block;min-width:0}
 .cd.f-once{background:var(--blue)}
 .cd.f-mon{background:light-dark(#7a4fd0,#8f6ee0)}
 .cd.f-mix{background:linear-gradient(135deg,light-dark(#7a4fd0,#8f6ee0) 50%,var(--blue) 50%)}
@@ -118,12 +118,14 @@ table.list{width:100%;border-collapse:collapse;table-layout:fixed}
 .cd[class*=" f-"] .dn{color:#fff}
 .cd.today[class*=" f-"] .dn{background:#fff;color:var(--blue)}
 .cd.sel[class*=" f-"]{outline:3px solid var(--ink);outline-offset:-3px}
-.cd[class*=" f-"] .chip{background:rgba(255,255,255,.22)}
-.chip{display:block;color:#fff;font-size:11px;line-height:1.45;border-radius:4px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd[class*=" f-"] .chip{box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.chip{display:block;color:#fff;font-size:11px;font-weight:700;line-height:1.4;border-radius:3px;padding:0 2px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.cd[class*=" f-"] .more{color:#fff}
+@media (max-width:559px){.cd{min-height:72px;padding:2px 1px}.chip{letter-spacing:-.03em}}
 .chip.done{text-decoration:line-through}
 .more{display:block;font-size:11px;color:var(--muted)}
 .lg{display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 3px 0 0;vertical-align:-1px}
-@media (min-width:560px){.cd{min-height:84px}.cnts{display:none}.chips{display:block}}
+@media (min-width:560px){.cd{min-height:84px}.chip{font-size:12px;padding:0 3px;text-overflow:ellipsis}}
 .calday{margin-top:10px}
 .calday h3{font-size:18px;margin:0 0 6px}
 .grp{border-bottom:1px solid var(--line);padding:8px 0}
@@ -683,7 +685,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
       html += '<button type="button" class="cd' + fill + (key === t ? " today" : "") + (key === S.calSel ? " sel" : "") + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") +
         '" data-act="cal-day" data-d="' + key + '" aria-label="' + m + "月" + d + "日" + (es.length ? " " + es.length + "件" : "") + '">' +
         '<span class="dn">' + d + "</span>" +
-        '<span class="chips">' + es.slice(0, 3).map(function (e) { return '<span class="chip ' + e.cls + '">' + (e.monthly ? "↻" : "") + esc(e.label) + "</span>"; }).join("") +
+        '<span class="chips">' + es.slice(0, 3).map(function (e) { return '<span class="chip ' + e.cls + '">' + esc(e.label) + "</span>"; }).join("") +
           (es.length > 3 ? '<span class="more">他' + (es.length - 3) + "件</span>" : "") + "</span>" +
         "</button>";
     }
