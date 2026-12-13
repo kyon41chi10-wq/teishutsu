@@ -111,10 +111,18 @@ table.list{width:100%;border-collapse:collapse;table-layout:fixed}
 .cnt.mon,.lg.mon,.chip.mon{background:light-dark(#7a4fd0,#8f6ee0)}
 .cnt.done,.lg.done,.chip.done{background:light-dark(#a3abba,#4a5468)}
 .chips{display:none}
+.cd.f-once{background:var(--blue)}
+.cd.f-mon{background:light-dark(#7a4fd0,#8f6ee0)}
+.cd.f-mix{background:linear-gradient(135deg,light-dark(#7a4fd0,#8f6ee0) 50%,var(--blue) 50%)}
+.cd.f-done{background:light-dark(#c3c9d4,#3a4254)}
+.cd[class*=" f-"] .dn{color:#fff}
+.cd.today[class*=" f-"] .dn{background:#fff;color:var(--blue)}
+.cd.sel[class*=" f-"]{outline:3px solid var(--ink);outline-offset:-3px}
+.cd[class*=" f-"] .chip{background:rgba(255,255,255,.22)}
 .chip{display:block;color:#fff;font-size:11px;line-height:1.45;border-radius:4px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip.done{text-decoration:line-through}
 .more{display:block;font-size:11px;color:var(--muted)}
-.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 3px 0 0;vertical-align:-1px}
+.lg{display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 3px 0 0;vertical-align:-1px}
 @media (min-width:560px){.cd{min-height:84px}.cnts{display:none}.chips{display:block}}
 .calday{margin-top:10px}
 .calday h3{font-size:18px;margin:0 0 6px}
@@ -196,7 +204,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
 .mrow{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:10px;margin-bottom:6px;padding-right:8px;cursor:pointer;min-height:52px}
 .mrow-t{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
 .mrow-n{flex:1;min-width:0;font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mrow-s{flex:none;white-space:nowrap}
+.mrow-s{flex:none;white-space:nowrap;width:96px}
 .mrow-s .dl{font-size:17px;font-weight:700}
 .mrow.done{background:light-dark(#eceef2,#1b2130)}
 .mrow.done .mrow-n,.mrow.done .dl{text-decoration:line-through;color:var(--muted)}
@@ -595,8 +603,8 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
           return '<div class="mrow' + (done ? " done" : "") + '" data-act="detail" data-id="' + it.id + '">' +
             '<button type="button" class="chk' + (done ? " on" : "") + '" data-act="toggle" data-id="' + it.id +
               '" aria-label="' + esc(it.title) + (done ? " を未提出に戻す" : " を提出済みにする") + '"><span>' + (done ? "✓" : "") + "</span></button>" +
-            '<div class="mrow-t"><div class="mrow-n">' + esc(it.title) + "</div>" +
-              '<div class="mrow-s"><span class="dl ' + (done ? "" : dlClass(it)) + '">' + (it.deadline ? fmtDate(it.deadline) : "期限なし") + "</span></div></div></div>";
+            '<div class="mrow-t"><div class="mrow-s"><span class="dl ' + (done ? "" : dlClass(it)) + '">' + (it.deadline ? fmtDate(it.deadline) : "なし") + "</span></div>" +
+              '<div class="mrow-n">' + esc(it.title) + "</div></div></div>";
         }).join("") + "</aside>";
     }
     html += '<section class="lmain"><div class="lmain-h">今回の提出物<span>' +
@@ -641,7 +649,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
       });
       html += calendar(entries);
       var sel = sortItems(byDay[S.calSel] || []);
-      html += '<div class="calday"><h3>' + fmtDate(S.calSel) + (S.calSel === today() ? "(今日)" : "") + " の提出物</h3>" +
+      html += '<div class="calday"><h3>' + fmtDate(S.calSel) + (S.calSel === today() ? " 今日" : "") + " の提出物</h3>" +
         (sel.length ? listTable(sel) : '<div class="empty">この日が期限の提出物はありません</div>') + "</div>";
       if (nodl) html += '<p class="hint">期限なしの提出物が ' + nodl + " 件あります(「一覧」で見られます)。</p>";
     } else {
@@ -670,17 +678,17 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     for (var b = 0; b < first.getDay(); b++) html += '<div class="cd blank"></div>';
     for (var d = 1; d <= days; d++) {
       var key = S.month + "-" + pad(d), es = entries[key] || [], wd = (first.getDay() + d - 1) % 7;
-      var cntOf = function (c) { return es.filter(function (e) { return e.cls === c; }).length; };
-      html += '<button type="button" class="cd' + (key === t ? " today" : "") + (key === S.calSel ? " sel" : "") + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") +
+      var has = function (c) { return es.some(function (e) { return e.cls === c; }); };
+      var fill = !es.length ? "" : has("once") && has("mon") ? " f-mix" : has("mon") ? " f-mon" : has("once") ? " f-once" : " f-done";
+      html += '<button type="button" class="cd' + fill + (key === t ? " today" : "") + (key === S.calSel ? " sel" : "") + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") +
         '" data-act="cal-day" data-d="' + key + '" aria-label="' + m + "月" + d + "日" + (es.length ? " " + es.length + "件" : "") + '">' +
         '<span class="dn">' + d + "</span>" +
-        (es.length ? '<span class="cnts">' + ["once", "mon", "done"].map(function (c) { var n = cntOf(c); return n ? '<span class="cnt ' + c + '">' + (c === "done" ? "✓" : n) + "</span>" : ""; }).join("") + "</span>" : "") +
         '<span class="chips">' + es.slice(0, 3).map(function (e) { return '<span class="chip ' + e.cls + '">' + (e.monthly ? "↻" : "") + esc(e.label) + "</span>"; }).join("") +
           (es.length > 3 ? '<span class="more">他' + (es.length - 3) + "件</span>" : "") + "</span>" +
         "</button>";
     }
     html += "</div>";
-    html += '<div class="legend"><b class="lg once"></b>今回(突発)の提出物 ・ <b class="lg mon"></b>毎月の提出物 ・ <b class="lg done"></b>提出済み ・ 日付を押すとその日の提出物</div>';
+    html += '<div class="legend"><b class="lg once"></b>今回(突発) ・ <b class="lg mon"></b>毎月 ・ <b class="lg done"></b>提出済み ・ 塗ってある日が提出日。押すとその日の提出物</div>';
     return html;
   }
 
@@ -1037,7 +1045,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     });
     var html = calendar(entries);
     var sel = byDay[S.calSel] || [];
-    html += '<div class="calday"><h3>' + fmtDate(S.calSel) + (S.calSel === today() ? "(今日)" : "") + " が期限の配布物</h3>";
+    html += '<div class="calday"><h3>' + fmtDate(S.calSel) + (S.calSel === today() ? " 今日" : "") + " が期限の配布物</h3>";
     if (!sel.length) html += '<div class="empty">この日が期限の配布物はありません</div>';
     html += sel.map(function (g) {
       var not = S.staff.filter(function (s) { var it = g.cells[s.id]; return it && it.status !== "done"; });
