@@ -66,8 +66,9 @@ table.list{width:100%;border-collapse:collapse;table-layout:fixed}
 .list .c-dl{width:64px}
 .list .c-dest{width:22%}
 .list .c-m{width:54px}
-.list tr.done td:not(.c-chk){opacity:.45}
-.list tr.done .clamp,.list tr.done .dl{text-decoration:line-through}
+.list tr.done td{background:light-dark(#eceef2,#1b2130);color:var(--muted)}
+.list tr.done .mtag{filter:grayscale(1);opacity:.7}
+.list tr.done .clamp,.list tr.done .dl{text-decoration:line-through;color:var(--muted)}
 .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .chk{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
 .chk span{width:24px;height:24px;border:2px solid var(--muted);border-radius:6px;display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff;line-height:1}
@@ -178,6 +179,19 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
 .mhd{font-size:11px;font-weight:700;color:light-dark(#6b3fc0,#c0a2ff);text-align:left;margin-bottom:2px}
 .todayline{font-size:14px;margin:2px 0 6px}
 .todayline b{font-size:16px}
+.lgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.lgrid{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.lmon{order:2;position:sticky;top:56px}}
+.lmain-h,.lmon-h{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:15px;margin:2px 0 6px}
+.lmain-h span,.lmon-h span{font-size:13px;font-weight:500;color:var(--muted)}
+.lmon{background:light-dark(#f5effd,#1f1833);border:1px solid light-dark(#dccbf6,#3d2f63);border-radius:12px;padding:8px 8px 4px}
+.lmon-h{color:light-dark(#6b3fc0,#c0a2ff);margin:0 0 4px 4px}
+.mrow{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:10px;margin-bottom:6px;padding-right:8px;cursor:pointer;min-height:52px}
+.mrow-t{flex:1;min-width:0}
+.mrow-n{font-weight:700;overflow-wrap:anywhere;line-height:1.35}
+.mrow-s{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.mrow.done{background:light-dark(#eceef2,#1b2130)}
+.mrow.done .mrow-n,.mrow.done .dl{text-decoration:line-through;color:var(--muted)}
+.mrow.done .mtag{filter:grayscale(1);opacity:.7}
 .ktabs{display:flex;gap:6px;margin-bottom:6px}
 .ktab{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-weight:700;font-size:14px;color:var(--muted);padding:0 8px;white-space:nowrap}
 .ktab b{display:inline-block;min-width:20px;margin-left:5px;padding:0 6px;border-radius:999px;background:var(--plane);color:var(--ink);font-size:13px}
@@ -557,28 +571,34 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
     });
   }
 
-  // 今回/毎月の切り替え+提出済みの表示切り替え+1件1行の表(自分の提出物/管理者が開く個人の一覧で共通)
-  // st = { kind: "once" | "mon", done: 提出済みも出すか }
+  // 1件1行の表+毎月の提出物の枠(自分の提出物/管理者が開く個人の一覧で共通)
+  // 提出済みも消さずに、線を引いて灰色で残す(下の方に並ぶ)
   function listBlock(items, st, scope) {
-    var once = items.filter(function (it) { return !it.monthly; }), mon = items.filter(function (it) { return it.monthly; });
+    var once = sortItems(items.filter(function (it) { return !it.monthly; }));
+    var mon = sortItems(items.filter(function (it) { return it.monthly; }));
     var todoN = function (a) { return a.filter(function (it) { return it.status !== "done"; }).length; };
-    var overN = function (a) { return a.filter(isOver).length; };
-    var html = '<div class="ktabs" role="tablist">' + [["once", "今回の提出物", once], ["mon", "↻ 毎月の提出物", mon]].map(function (d) {
-      var n = todoN(d[2]), o = overN(d[2]);
-      return '<button type="button" role="tab" class="ktab' + (d[0] === "mon" ? " mon" : "") + '" data-act="kind" data-scope="' + scope + '" data-k="' + d[0] +
-        '" aria-selected="' + (st.kind === d[0]) + '">' + d[1] + '<b class="' + (o ? "over" : "") + '">' + n + "</b></button>";
-    }).join("") + "</div>";
-    var cur = st.kind === "mon" ? mon : once;
-    var doneN = cur.length - todoN(cur);
-    var list = sortItems(st.done ? cur : cur.filter(function (it) { return it.status !== "done"; }));
-    if (!list.length) {
-      var msg = !cur.length ? (st.kind === "mon" ? "毎月の提出物はありません" : "提出物はまだありません") : "まだの提出物はありません";
-      html += '<div class="empty">' + msg + (scope === "mine" && st.kind === "once" && !cur.length ? '<div class="btns" style="justify-content:center"><button class="btn pri" data-act="tab" data-tab="add">＋ 追加する</button></div>' : "") + "</div>";
-    } else {
-      html += listTable(list, true);
+    var html = '<div class="lgrid">';
+    if (mon.length) {
+      html += '<aside class="lmon" aria-label="毎月の提出物"><div class="lmon-h">↻ 毎月の提出物<span>' +
+        (todoN(mon) ? "まだ " + todoN(mon) + " 件" : "すべて提出済み") + "</span></div>" +
+        mon.map(function (it) {
+          var done = it.status === "done";
+          return '<div class="mrow' + (done ? " done" : "") + '" data-act="detail" data-id="' + it.id + '">' +
+            '<button type="button" class="chk' + (done ? " on" : "") + '" data-act="toggle" data-id="' + it.id +
+              '" aria-label="' + esc(it.title) + (done ? " を未提出に戻す" : " を提出済みにする") + '"><span>' + (done ? "✓" : "") + "</span></button>" +
+            '<div class="mrow-t"><div class="mrow-n">' + esc(it.title) + "</div>" +
+              '<div class="mrow-s"><span class="dl ' + (done ? "" : dlClass(it)) + '">' + (it.deadline ? fmtDate(it.deadline) + "まで" : "期限なし") + "</span>" +
+              (it.content ? " ・ " + esc(it.content) : "") + "</div></div>" + mtag(it.method) + "</div>";
+        }).join("") + "</aside>";
     }
-    if (doneN) html += '<label class="showdone"><input type="checkbox" data-role="showdone" data-scope="' + scope + '"' + (st.done ? " checked" : "") + "> 提出済みも表示(" + doneN + "件)</label>";
-    return html;
+    html += '<section class="lmain"><div class="lmain-h">今回の提出物<span>' +
+      (once.length ? (todoN(once) ? "まだ " + todoN(once) + " 件" : "すべて提出済み") : "") + "</span></div>";
+    if (!once.length) {
+      html += '<div class="empty">提出物はまだありません' + (scope === "mine" ? '<div class="btns" style="justify-content:center"><button class="btn pri" data-act="tab" data-tab="add">＋ 追加する</button></div>' : "") + "</div>";
+    } else {
+      html += listTable(once, true);
+    }
+    return html + "</section></div>";
   }
   function listTable(list, noMark) {
     var html = '<table class="list"><thead><tr><th class="c-chk"><span class="sr" aria-label="提出">済</span></th><th class="c-dl">期限</th><th>提出物</th><th class="c-dest">提出先</th><th class="c-m">方法</th></tr></thead><tbody>';
